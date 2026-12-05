@@ -52,7 +52,7 @@ int main(int argc, char **argv) noexcept
 {
 //    do_splash();
 
-    sample::Core core;
+    sample::Core core(exampleDriver(argc, argv, sleek::driver::RCTX_OGL3));
     core.run();
     return 0;
 }

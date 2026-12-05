@@ -4,6 +4,8 @@ bin/libsleek-engine.a
 bin/skinning
 bin/metaball
 bin/space-shooter
+bin/terrain
+bin/Debug/
 bin/output*
 bin/.gdb_history
 bin/gmon.out

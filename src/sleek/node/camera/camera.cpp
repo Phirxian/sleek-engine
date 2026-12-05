@@ -179,6 +179,8 @@ namespace sleek
                 updateCameraMatrix();
                 glMatrixMode(GL_PROJECTION);
                 glLoadMatrixf(glm::value_ptr(proj*view));
+                if(frust)
+                    frust->calculate(view, proj);
                 //glMatrixMode(GL_MODELVIEW);
                 //glLoadIdentity();
             }

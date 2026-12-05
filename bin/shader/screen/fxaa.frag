@@ -1,17 +1,33 @@
 #version 430 core
 
+#ifdef VULKAN
+layout(set = 0, binding = 1) uniform sampler2D base;
+layout(set = 0, binding = 2) uniform sampler2D normal;
+layout(set = 0, binding = 3) uniform sampler2D position;
+layout(set = 0, binding = 4) uniform sampler2D last;
+#else
 uniform sampler2D base;
 uniform sampler2D normal;
 uniform sampler2D position;
 uniform sampler2D last;
+#endif
 
+#ifdef VULKAN
+layout(std140, set = 0, binding = 0) uniform Frame {
+    layout(offset = 0) vec2 resolution;
+    layout(offset = 8) float znear;
+    layout(offset = 12) float zfar;
+    layout(offset = 16) float steep;
+};
+#else
 uniform vec2 resolution;
 uniform float znear;
 uniform float zfar;
+#endif
 
-in vec2 uv;
+layout(location = 0) in vec2 uv;
 
-out vec4 color;
+layout(location = 0) out vec4 color;
 
 #define FXAA_REDUCE_MIN (1.0/256.0)
 #define FXAA_REDUCE_MUL (1.0/32.0)
@@ -26,7 +42,7 @@ vec4 fxaa(sampler2D tex)
     vec3 rgbSW = textureOffset(tex, uv, ivec2(-1, -1)).xyz;
     vec3 rgbSE = textureOffset(tex, uv, ivec2( 1, -1)).xyz;
 
-    vec3 rgbM  = texture2D(tex,  uv.xy).xyz;
+    vec3 rgbM  = texture(tex,  uv.xy).xyz;
     vec3 luma = vec3(0.299, 0.587, 0.114);
 
     float lumaNW = dot(rgbNW, luma);
@@ -49,13 +65,13 @@ vec4 fxaa(sampler2D tex)
     );
 
     vec3 rgbA = 0.25 * (
-        texture2D(tex, uv.xy + dir * (1.0/3.0 - 0.5)).xyz +
-        texture2D(tex, uv.xy + dir * (2.0/3.0 - 0.5)).xyz
+        texture(tex, uv.xy + dir * (1.0/3.0 - 0.5)).xyz +
+        texture(tex, uv.xy + dir * (2.0/3.0 - 0.5)).xyz
     );
 
     vec3 rgbB = rgbA * 0.5 + 0.125 * (
-        texture2D(tex, uv.xy + dir *  - 0.5).xyz +
-        texture2D(tex, uv.xy + dir * 0.5).xyz
+        texture(tex, uv.xy + dir *  - 0.5).xyz +
+        texture(tex, uv.xy + dir * 0.5).xyz
     );
 
     float lumaB = dot(rgbB, luma);
@@ -68,6 +84,6 @@ vec4 fxaa(sampler2D tex)
 
 void main()
 {
-    color = texture2D(last, uv).rgba;
+    color = texture(last, uv).rgba;
     color *= fxaa(base);
 }

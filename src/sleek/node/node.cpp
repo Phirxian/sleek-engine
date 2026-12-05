@@ -105,14 +105,24 @@ namespace sleek
 
         bool Node::operator < (const Node *other) const
         {
-            if(!other || !other->mat)
+            if(!other || !mat || !other->mat)
                 return false;
 
-            if(other->mat->getMaterialRender() == driver::rmt_solid)
+            auto solid = [](unsigned m) {
+                return m == driver::rmt_solid || m == driver::rmt_hard;
+            };
+            const bool a = solid(mat->getMaterialRender());
+            const bool b = solid(other->mat->getMaterialRender());
+            if(a != b)
+                return a;
+
+            const auto *cam = smgr->getCamera();
+            if(!cam)
                 return false;
 
-            return glm::distance(pos, smgr->getCamera()->getPosition()) <
-                   glm::distance(other->pos, smgr->getCamera()->getPosition());
+            const float da = glm::distance(pos, cam->getPosition());
+            const float db = glm::distance(other->pos, cam->getPosition());
+            return da > db;
         }
 
         void Node::render() noexcept

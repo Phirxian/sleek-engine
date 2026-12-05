@@ -35,19 +35,12 @@ namespace sleek
             if(usedepth)
                 glGenRenderbuffersEXT(1, &depthbuffer);
 
-//            auto fbo_texture = new ogl3_texture_fbo<false>(this, size, GL_DEPTH_ATTACHMENT, 0);
-//            textures.push_back(fbo_texture);
-//            fbo_texture->update();
-
     		for(int i = 0; i<attachment.size(); ++i)
     		{
                 auto fbo_texture = new ogl3_texture_fbo<false>(this, size, ogl3_fbo_attachment[i], attachment[i]);
                 textures.push_back(fbo_texture);
-                fbo_texture->update();
     		}
 
-            if(usedepth)
-                glRenderbufferStorageEXT(GL_RENDERBUFFER_EXT, GL_DEPTH_COMPONENT32, size.x, size.y);
             glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, 0);
         }
 
@@ -59,19 +52,11 @@ namespace sleek
             if(usedepth)
                 glGenRenderbuffersEXT(1, &depthbuffer);
 
-//            auto fbo_texture = new ogl3_texture_fbo<true>(this, size, GL_DEPTH_ATTACHMENT, 0);
-//            textures.push_back(fbo_texture);
-//            fbo_texture->update();
-
     		for(int i = 0; i<attachment.size(); ++i)
     		{
                 auto fbo_texture = new ogl3_texture_fbo<true>(this, size, ogl3_fbo_attachment[i], attachment[i]);
                 textures.push_back(fbo_texture);
-                fbo_texture->update();
     		}
-
-            if(usedepth)
-                glNamedRenderbufferStorageEXT(framebuffer, GL_DEPTH_COMPONENT32, size.x, size.y);
         }
 
         template<bool dsa>
@@ -106,9 +91,12 @@ namespace sleek
             glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, framebuffer);
 
             if(usedepth)
+            {
+                glBindRenderbufferEXT(GL_RENDERBUFFER_EXT, depthbuffer);
+                glRenderbufferStorageEXT(GL_RENDERBUFFER_EXT, GL_DEPTH_COMPONENT32, size.x, size.y);
                 glFramebufferRenderbufferEXT(GL_FRAMEBUFFER_EXT, GL_DEPTH_ATTACHMENT_EXT, GL_RENDERBUFFER_EXT, depthbuffer);
-
-            glRenderbufferStorageEXT(GL_RENDERBUFFER_EXT, GL_DEPTH_COMPONENT32, size.x, size.y);
+                glBindRenderbufferEXT(GL_RENDERBUFFER_EXT, 0);
+            }
 
             for(int i = 0; i<textures.size(); ++i)
             {
@@ -116,7 +104,7 @@ namespace sleek
                 textures[i]->update();
             }
 
-            status = glCheckNamedFramebufferStatusEXT(framebuffer, GL_FRAMEBUFFER_EXT);
+            status = glCheckFramebufferStatusEXT(GL_FRAMEBUFFER_EXT);
             check(status);
         }
 
@@ -153,9 +141,10 @@ namespace sleek
         void ogl3_fbo<true>::update() noexcept
         {
             if(usedepth)
+            {
+                glNamedRenderbufferStorageEXT(depthbuffer, GL_DEPTH_COMPONENT32, size.x, size.y);
                 glNamedFramebufferRenderbufferEXT(framebuffer, GL_DEPTH_ATTACHMENT_EXT, GL_RENDERBUFFER_EXT, depthbuffer);
-            
-            glNamedRenderbufferStorageEXT(framebuffer, GL_DEPTH_COMPONENT32, size.x, size.y);
+            }
 
             for(int i = 0; i<textures.size(); ++i)
             {
@@ -185,6 +174,10 @@ namespace sleek
                 f32(color.blue/255.f),
                 f32(color.alpha/255.f)
             );
+            // A post pass disables depth writes. glClear honours that mask, so the
+            // geometry pass would otherwise test against the previous frame.
+            glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+            glDepthMask(GL_TRUE);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         }
 

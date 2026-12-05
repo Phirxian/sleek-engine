@@ -25,7 +25,7 @@ using namespace sleek;
 
 namespace sample
 {
-    Core::Core() noexcept
+    Core::Core(sleek::driver::RENDER_CONTEXT context) noexcept
     {
         device::Device_stub info = device::Device_stub(512,512,32,false);
         screen = CreateDeviceWindowManager(device::DWM_AUTO, info);
@@ -39,7 +39,7 @@ namespace sample
         screen->setWindowPos((screen->getDesktopVideoSize()-screen->getInfo().size)/2);
         screen->setCaption("SleekThink !");
 
-        renderer = createContextRenderer(driver::RCTX_OGL3, screen);
+        renderer = createContextRenderer(context, screen);
         renderer->setAntialiasing(driver::DAM_NICE);
         renderer->setViewport(screen->getInfo().size);
         driver = renderer->createDriver();

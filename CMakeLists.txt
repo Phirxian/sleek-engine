@@ -65,6 +65,7 @@ endif (WIN32)
 find_package(SDL)
 find_package(SDL2)
 find_package(glfw3)
+find_package(Vulkan QUIET)
 
 #images
 find_package(PNG)
@@ -111,6 +112,7 @@ set(
 if(X11_FOUND)
   add_definitions("-Dx11_device_support")
   list(APPEND ALL_LIBS ${X11_LIBRARIES})
+  list(APPEND ALL_LIBS ${X11_Xext_LIB})
   list(APPEND ALL_LIBS -lXxf86vm)
 endif(X11_FOUND)
 
@@ -129,10 +131,46 @@ if(glfw3_FOUND)
   list(APPEND ALL_LIBS glfw)
 endif(glfw3_FOUND)
 
+if(Vulkan_FOUND)
+  add_definitions("-Dvk_context_support")
+  list(APPEND ALL_LIBS ${Vulkan_LIBRARIES} shaderc)
+endif(Vulkan_FOUND)
+
+# FindJPEG can pick /usr/local/lib/liblibjpeg.a (library name "libjpeg"), which
+# does not export jpeg_mem_src. That symbol lives in the system libjpeg.
+if(JPEG_FOUND AND JPEG_LIBRARIES)
+  find_program(NM_TOOL nm)
+  if(NM_TOOL)
+    execute_process(
+      COMMAND ${NM_TOOL} ${JPEG_LIBRARIES}
+      OUTPUT_VARIABLE _jpeg_syms
+      ERROR_QUIET
+    )
+    if(NOT _jpeg_syms MATCHES "(^|[^A-Za-z0-9_])jpeg_mem_src([^A-Za-z0-9_]|$)")
+      unset(JPEG_LIBRARY)
+      unset(JPEG_LIBRARY CACHE)
+      unset(JPEG_LIBRARY_RELEASE CACHE)
+      unset(JPEG_LIBRARY_DEBUG CACHE)
+      find_library(JPEG_LIBRARY NAMES jpeg
+        PATHS
+          /usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}
+          /lib/${CMAKE_LIBRARY_ARCHITECTURE}
+          /usr/lib
+        NO_DEFAULT_PATH
+        NO_CMAKE_FIND_ROOT_PATH
+      )
+      if(JPEG_LIBRARY)
+        set(JPEG_LIBRARIES ${JPEG_LIBRARY})
+        message(STATUS "JPEG library lacked jpeg_mem_src; using ${JPEG_LIBRARY}")
+      endif()
+    endif()
+  endif()
+endif()
+
 if(PNG_FOUND)
   add_definitions("-Dtexture_loader_png_support")
   list(APPEND ALL_LIBS ${PNG_LIBRARIES})
-endif(TIFF_FOUND)
+endif(PNG_FOUND)
 
 if(TIFF_FOUND)
   add_definitions("-Dtexture_loader_tiff_support")
@@ -142,7 +180,7 @@ endif(TIFF_FOUND)
 if(JPEG_FOUND)
   add_definitions("-Dtexture_loader_jpeg_support")
   list(APPEND ALL_LIBS ${JPEG_LIBRARIES})
-endif(TIFF_FOUND)
+endif(JPEG_FOUND)
 
 ###############################################################################
 ################################ project app ##################################
@@ -176,5 +214,29 @@ foreach(example ${example_dirs})
         
         # Link libraries
         target_link_libraries(${target_name} PRIVATE sleek-engine sleek-ext ${ALL_LIBS})
+    endif()
+endforeach()
+
+file(GLOB app_roots RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/src/app" "${CMAKE_CURRENT_SOURCE_DIR}/src/app/*")
+foreach(app ${app_roots})
+    if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/src/app/${app}")
+        file(GLOB_RECURSE app_sources
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/app/${app}/*.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/app/${app}/*.c"
+        )
+        list(FILTER app_sources EXCLUDE REGEX "/noisepp/")
+        file(GLOB_RECURSE noisepp_sources
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/app/${app}/noisepp/utils/*.cpp"
+        )
+        add_executable(${app} ${app_sources} ${noisepp_sources})
+        target_include_directories(${app} PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/app/${app}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/app/${app}/noisepp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/sleek"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/examples"
+        )
+        target_compile_definitions(${app} PRIVATE NOISEPP_ENABLE_THREADS=0)
+        target_link_libraries(${app} PRIVATE sleek-engine sleek-ext ${ALL_LIBS})
     endif()
 endforeach()

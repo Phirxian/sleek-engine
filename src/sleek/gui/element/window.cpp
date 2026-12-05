@@ -119,7 +119,10 @@ namespace sleek
             if(e->type == device::EVENT_MOUSSE_DOWN && e->mouse[device::MOUSE_LEFT] && window_box.intersect(e->mouse_pos))
             {
                 mom->unActiveElement();
-                mom->popFrame(getptr());
+                if(parent)
+                    parent->bringToFront(getptr());
+                else
+                    mom->popFrame(getptr());
                 isActive = true;
                 return true;
             }
@@ -136,10 +139,17 @@ namespace sleek
                 }
                 else
                 {
-                    relative = math::vec2i();
-                    absolute = e->mouse_pos-def;
+                    math::vec2i at = e->mouse_pos - def;
+                    if(parent)
+                        relative = at - (parent->absolute + parent->relative);
+                    else
+                    {
+                        relative = math::vec2i();
+                        absolute = at;
+                    }
                     UpdateAbsolutePosition();
                     close->UpdateAbsolutePosition();
+                    collapse->UpdateAbsolutePosition();
                     UpdateFontPos();
                 }
             }

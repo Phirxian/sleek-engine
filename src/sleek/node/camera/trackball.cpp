@@ -106,7 +106,7 @@ namespace sleek
             {
                 math::vec2f mov = (rotend - rotstart) * sensitivity*sensitivity;
 
-                yaw += mov.x;
+                yaw -= mov.x;
                 pitch += mov.y;
                 
                 if (pitch > 1.56)

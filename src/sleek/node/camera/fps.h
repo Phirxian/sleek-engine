@@ -21,6 +21,7 @@ namespace sleek
 
                     void setMovementSpeed(float speed) { movementSpeed = speed; }
                     void setMouseSensitivity(float sensitivity) { mouseSensitivity = sensitivity; }
+                    void setOrientation(float y, float p) { yaw = y; pitch = p; }
 
                     void updateCameraMatrix() noexcept override;
                     void render() noexcept override;

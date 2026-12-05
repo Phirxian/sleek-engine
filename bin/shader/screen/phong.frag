@@ -1,38 +1,54 @@
 #version 430 core
 
 uniform sampler2D base;
+#ifdef VULKAN
+layout(set = 0, binding = 5) uniform sampler2D redux;
+#else
 uniform sampler2D redux;
+#endif
 uniform sampler2D normal;
 uniform sampler2D position;
 uniform sampler2D last;
 
+#ifdef VULKAN
+layout(std140) uniform Lights {
+    vec3 lights_position[3];
+    vec3 lights_color[3];
+    float lights_constantAttenuation[3];
+    float lights_linearAttenuation[3];
+    float lights_quadraticAttenuation[3];
+    vec3 camera;
+    vec3 diffuse;
+    vec3 specular;
+    vec3 ambient;
+    float shininess;
+};
+#else
 uniform vec3  lights_position[3];
 uniform vec3  lights_color[3];
 uniform float lights_constantAttenuation[3];
 uniform float lights_linearAttenuation[3];
 uniform float lights_quadraticAttenuation[3];
 uniform vec3 camera;
-
-/*
 uniform vec3 diffuse;
 uniform vec3 specular;
 uniform vec3 ambient;
 uniform float shininess;
-*/
-in vec2 uv;
+#endif
+layout(location = 0) in vec2 uv;
 
 const int max_lights = 3;
-out vec4 color;
+layout(location = 0) out vec4 color;
 
 vec3 readPosition(in vec2 uv)
 {
-    vec3 N = texture2D(position, uv).rgb;
+    vec3 N = texture(position, uv).rgb;
     return N;
 }
 
 vec3 readNormals(in vec2 uv)
 {
-    vec3 N   = texture2D(normal, uv).rgb;
+    vec3 N   = texture(normal, uv).rgb;
          N.z = sqrt(1.0 - N.x*N.x - N.y*N.y);
     return N;
 }
@@ -40,8 +56,8 @@ vec3 readNormals(in vec2 uv)
 vec4 calculateLights()
 {
    vec3 finalColor = vec3(0.0);
-   vec3 N = readNormals();
-   vec3 P = readPosition();
+   vec3 N = readNormals(uv);
+   vec3 P = readPosition(uv);
    
    for (int i=0;i<max_lights;i++)
    {
@@ -73,5 +89,5 @@ vec4 calculateLights()
 
 void main()
 {
-    color = texture2D(last, uv, 0) * calculateLights();
+    color = texture(last, uv, 0) * calculateLights();
 }

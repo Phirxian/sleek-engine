@@ -1,4 +1,5 @@
 #include "../sleek/start.h"
+#include "../driver_arg.h"
 #include "simulation.h"
 
 using namespace sleek;
@@ -71,7 +72,7 @@ int main(int argc, char *args[])
     screen->setWindowPos((screen->getDesktopVideoSize()-screen->getInfo().size)/2);
     screen->setCaption("Particle Simulation using nanoflann");
 
-    auto renderer = createContextRenderer(driver::RCTX_OGL3, screen);
+    auto renderer = createContextRenderer(exampleDriver(argc, args, driver::RCTX_OGL3), screen);
     renderer->setAntialiasing(driver::DAM_NICE);
     renderer->setViewport(screen->getInfo().size);
     auto driver = renderer->createDriver();

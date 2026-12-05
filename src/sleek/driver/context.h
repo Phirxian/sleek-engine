@@ -26,7 +26,7 @@ namespace sleek
             RCTX_OGL4,
             // not yet
             RCTX_D3D_12,
-            // not yet
+            // swapchain clear and present; draw calls are not implemented yet
             RCTX_VK,
             // do not use
             RCTX_COUNT

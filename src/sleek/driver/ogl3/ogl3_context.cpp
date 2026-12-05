@@ -233,6 +233,7 @@ namespace sleek
             if(dsa && DSA) tmp = std::make_shared<ogl3_fbo<true>>(size, attachements, depthattachment);
             else tmp = std::make_shared<ogl3_fbo<false>>(size, attachements, depthattachment);
 
+            tmp->update();
             return tmp;
         }
 
@@ -346,6 +347,8 @@ namespace sleek
         {
             testError(__LINE__, __FILE__);
             glClearColor((f32)(color.red/255.f),(f32)(color.green/255.f),(f32)(color.blue/255.f),(f32)(color.alpha/255.f));
+            glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+            glDepthMask(GL_TRUE);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
             //glPushMatrix();
             glStencilFunc(GL_ALWAYS, 0x0, 0x4);

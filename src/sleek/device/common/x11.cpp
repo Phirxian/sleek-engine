@@ -2,6 +2,7 @@
 #if defined x11_device_support
 
 #include <X11/Xlib.h>
+#include <X11/Xutil.h>
 #include <X11/extensions/xf86vmode.h>
 
 namespace sleek
@@ -110,18 +111,9 @@ namespace sleek
         {
             Device::enableWindowDecorator(flag);
             XFlush(display);
-                if(flag)
-                {
-                    unsigned char hints[] = { 0, 0, flag };
-                    Atom property = XInternAtom(display, "_MOTIF_WM_HINTS", true);
-                    XChangeProperty(display, window, property, property, info.bits, PropModeReplace, hints, 3);
-                }
-                else
-                {
-                    unsigned char hints[] = { 2, 0, flag };
-                    Atom property = XInternAtom(display, "_MOTIF_WM_HINTS", true);
-                    XChangeProperty(display, window, property, property, info.bits, PropModeReplace, hints, 3);
-                }
+            unsigned char hints[] = { flag ? 0 : 2, 0, flag };
+            Atom property = XInternAtom(display, "_MOTIF_WM_HINTS", true);
+            XChangeProperty(display, window, property, property, info.bits, PropModeReplace, hints, 3);
             XSync(display, true);
         }
 
@@ -216,15 +208,17 @@ namespace sleek
                 switch(xev.type)
                 {
                     case Expose:
+                    break;
                     case ConfigureNotify:
                     {
-                        auto newsize = math::vec2i(xev.xconfigurerequest.width, xev.xconfigurerequest.height);
-                        if(newsize.x > 0 || newsize.y > 0)
-                            if(info.size.x != newsize.x || info.size.y != newsize.x)
-                                Device::setVideoSize(newsize);
-                        current->type = EVENT_WINDOW_RESIZE;
-                        evt->manage(current);
-                        current->clear();
+                        auto newsize = math::vec2i(xev.xconfigure.width, xev.xconfigure.height);
+                        if(newsize.x > 0 && newsize.y > 0 && (info.size.x != newsize.x || info.size.y != newsize.y))
+                        {
+                            info.size = newsize;
+                            current->type = EVENT_WINDOW_RESIZE;
+                            evt->manage(current);
+                            current->clear();
+                        }
                     }
                     break;
                     case MapNotify:
@@ -236,11 +230,16 @@ namespace sleek
                     case FocusOut:
                     break;
                     case MotionNotify:
+                    {
+                        XEvent newer;
+                        while(XCheckTypedWindowEvent(display, window, MotionNotify, &newer))
+                            xev = newer;
                         current->type = EVENT_MOUSSE_MOVED;
-                        current->mouse_pos.x = xev.xbutton.x;
-                        current->mouse_pos.y = xev.xbutton.y;
+                        current->mouse_pos.x = xev.xmotion.x;
+                        current->mouse_pos.y = xev.xmotion.y;
                         evt->manage(current);
                         current->clear();
+                    }
                     break;
                     case MappingNotify:
                         XRefreshKeyboardMapping(&xev.xmapping);
@@ -299,7 +298,8 @@ namespace sleek
             if(!reading) return;
             Device::end();
             reading = false;
-            glXSwapBuffers((Display*)getInfo().display, *(Window*)getInfo().window);
+            if(glXGetCurrentContext())
+                glXSwapBuffers((Display*)getInfo().display, *(Window*)getInfo().window);
         }
 
         void Device_x11::CreateX11Cursor() noexcept
@@ -335,16 +335,29 @@ namespace sleek
             if(a.xbutton.button == Button4) { i->mouse[MOUSE_WHEEL_UP] = true;   }
             if(a.xbutton.button == Button5) { i->mouse[MOUSE_WHEEL_DOWN] = true; }
 
+            if(a.type == KeyPress)
+            {
+                char typed[8] = {};
+                KeySym typedSym = 0;
+                int typedCount = XLookupString((XKeyEvent*)&a.xkey, typed, sizeof(typed) - 1, &typedSym, nullptr);
+                if(typedCount == 1)
+                {
+                    unsigned char c = (unsigned char)typed[0];
+                    if(c == 8 || c == 10 || c == 13 || c == 127 || (c >= 32 && c < 127))
+                        i->character = (wchar_t)c;
+                }
+            }
+
             int xkey = XLookupKeysym(&a.xkey, 0);
             /** key event **/
 //                if(xkey == XK_Ca) i->setkey(KEY_CANCEL, val);
             i->key[KEY_XBUTTON1] = xkey == XK_X;
             i->key[KEY_XBUTTON2] = xkey == XK_X;
             
-            if(xkey == XK_B) i->setkey(KEY_BACK, val);
+            if(xkey == XK_BackSpace) i->setkey(KEY_BACK, val);
             if(xkey == XK_Tab) i->setkey(KEY_TAB, val);
             if(xkey == XK_Clear) i->setkey(KEY_CLEAR, val);
-            if(xkey == XK_Return) i->setkey(KEY_RETURN, val);
+            if(xkey == XK_Return || xkey == XK_KP_Enter || xkey == XK_Linefeed) i->setkey(KEY_RETURN, val);
             if(xkey == XK_Shift_L || xkey == XK_Shift_R) i->setkey(KEY_SHIFT, val);
             if(xkey == XK_Control_L || xkey == XK_Control_R) i->setkey(KEY_CONTROL, val);
             if(xkey == XK_Menu) i->setkey(KEY_MENU, val);

@@ -30,6 +30,11 @@ namespace sleek
         template<bool i>
         ogl3_texture<i>::~ogl3_texture() noexcept
         {
+            // A leftover error from an earlier call would be reported as a
+            // delete failure. Drain it, then delete only a live texture name.
+            while(glGetError() != GL_NO_ERROR) {}
+            if(gl == 0 || !glIsTexture(gl))
+                return;
             glDeleteTextures(1, &gl);
             int error = glGetError();
             if (error!= GL_NO_ERROR)

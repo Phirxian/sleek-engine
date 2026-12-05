@@ -51,7 +51,7 @@ using namespace sleek::device;
 int main(int argc, char **argv) noexcept
 {
 //    do_splash();
-    Core core;
+    Core core(exampleDriver(argc, argv, sleek::driver::RCTX_OGL3));
     core.run();
     return 0;
 }

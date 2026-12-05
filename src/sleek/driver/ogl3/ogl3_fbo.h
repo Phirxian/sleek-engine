@@ -22,7 +22,7 @@ namespace sleek
                 virtual void update() noexcept;
                 virtual void bind() noexcept;
                 virtual void bind(int i) noexcept;
-                virtual void unbind() noexcept;
+                virtual void unbind() noexcept override;
 
                 virtual bool check(GLuint);
             protected:

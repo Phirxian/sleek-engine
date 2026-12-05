@@ -28,6 +28,7 @@ namespace sleek
                 }
 
                 virtual void addChild(std::shared_ptr<frame>) noexcept;
+                virtual void bringToFront(std::shared_ptr<frame>) noexcept;
                 virtual void removeChild(std::shared_ptr<frame>) noexcept;
                 virtual void removeChild(s32) noexcept;
                 virtual void removeAll() noexcept;
@@ -86,6 +87,7 @@ namespace sleek
                 u32 textsize;
             private:
                 friend class window;
+                friend class pin_board;
                 friend class theme;
                 friend class Interface;
                 std::vector<std::shared_ptr<frame>> child;

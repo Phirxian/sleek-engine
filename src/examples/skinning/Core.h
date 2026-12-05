@@ -2,6 +2,7 @@
 #define SAMPLE_CORE
 
 #include "sample/Sample.h"
+#include "../driver_arg.h"
 #include "PostProcessing.h"
 
 namespace sample
@@ -9,7 +10,7 @@ namespace sample
     class Core : public sleek::device::event
     {
         public:
-            Core() noexcept;
+            Core(sleek::driver::RENDER_CONTEXT context = sleek::driver::RCTX_OGL3) noexcept;
             virtual ~Core() noexcept;
 
             sleek::gui::Interface* getGui() const noexcept;

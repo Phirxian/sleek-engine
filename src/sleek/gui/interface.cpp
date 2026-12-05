@@ -9,6 +9,8 @@
 #include "element/scrollbar.h"
 #include "element/picture.h"
 #include "element/window.h"
+#include "element/spinbox.h"
+#include <cwchar>
 
 #include <algorithm>
 
@@ -114,6 +116,20 @@ namespace sleek
             return tmp;
         }
 
+        std::shared_ptr<spinbox> Interface::addSpinBox(const std::wstring &t, const math::aabbox2di &b) noexcept
+        {
+            auto tmp = std::make_shared<spinbox>(this);
+            tmp->absolute = b.upperleft;
+            tmp->box = b.minimise();
+            s32 places = 0;
+            auto dot = t.find(L'.');
+            if(dot != std::wstring::npos)
+                places = (s32)(t.size() - dot - 1);
+            tmp->setDecimalPlaces(places);
+            tmp->setValue(t.empty() ? 0.f : wcstof(t.c_str(), nullptr));
+            return tmp;
+        }
+
         std::shared_ptr<window> Interface::addWindow(const std::wstring &t, const math::aabbox2di &b) noexcept
         {
             auto tmp = std::make_shared<window>(this);
@@ -181,7 +197,8 @@ namespace sleek
 
             for(u32 i = 0; i<gui.size(); ++i)
             {
-                if(gui[gui.size()-i-1]->manage(a))
+                auto* elem = gui[gui.size()-i-1].get();
+                if(elem && elem->manage(a))
                 {
                     //std::cout << "event fired by " << gui[gui.size()-i-1]->getType() << std::endl;
                     return true;
@@ -281,7 +298,8 @@ namespace sleek
 
             for(u32 i = 0; i<gui.size(); ++i)
             {
-                gui[i]->render();
+                if(gui[i]) // Defensive check to prevent crashes similar to Irrlicht's IGUIElement::draw()
+                    gui[i]->render();
                 mom->clearScissor();
             }
             

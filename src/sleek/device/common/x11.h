@@ -13,6 +13,7 @@
     #include <X11/Xatom.h>
     #include <X11/keysym.h>
     #include <GL/glx.h>
+    #include <X11/extensions/sync.h>
     #include <fcntl.h>
     #include <unistd.h>
     #include <sys/utsname.h>
@@ -53,8 +54,15 @@
                     XSetWindowAttributes swa;
                 private:
                     Cursor invisCursor;
+                    Atom wm_protocols;
+                    Atom wm_delete;
+                    Atom wm_sync;
+                    XSyncCounter sync_counter;
+                    XSyncValue sync_value;
+                    bool sync_pending;
                     void CreateX11Cursor() noexcept;
                     void keymap(XEvent, input*, bool) noexcept;
+                    static Bool syncRequest(Display*, XEvent*, XPointer);
             };
         }
     }

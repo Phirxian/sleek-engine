@@ -9,6 +9,7 @@
 #include "../sleek/gui/element/checkbox.h"
 #include "../sleek/gui/element/window.h"
 #include <cmath>
+#include "../driver_arg.h"
 
 const unsigned int SCREEN_WIDTH = 1024;
 const unsigned int SCREEN_HEIGHT = 768;
@@ -144,7 +145,7 @@ int main(int argc, char *args[])
     screen->setWindowPos((screen->getDesktopVideoSize()-screen->getInfo().size)/2);
     screen->setCaption("GUI test");
 
-    auto renderer = createContextRenderer(driver::RCTX_OGL3, screen);
+    auto renderer = createContextRenderer(exampleDriver(argc, args, driver::RCTX_VK), screen);
     renderer->setAntialiasing(driver::DAM_NICE);
     renderer->setViewport(screen->getInfo().size);
     auto driver = renderer->createDriver();

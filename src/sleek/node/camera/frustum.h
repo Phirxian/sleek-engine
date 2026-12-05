@@ -2,6 +2,7 @@
 #define FRUSTUM
 
 #include "../../math/math.h"
+#include "../../math/aabbox.h"
 
 namespace sleek
 {
@@ -14,9 +15,10 @@ namespace sleek
 
             struct Frustum
             {
-                void calculate() noexcept;
+                void calculate(const math::mat4f &view, const math::mat4f &proj) noexcept;
                 bool point(const math::vec3f&, const float tolerance) noexcept;
                 bool sphere(const math::vec3f&, float r) noexcept;
+                bool box(const math::aabbox3df&) noexcept;
                 float m_Frustum[6][4];
             };
 

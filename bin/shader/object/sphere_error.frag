@@ -1,15 +1,19 @@
 #version 430
 
-in vec2 uv;
-in vec3 N;
-in vec4 P;
-in vec4 C;
+layout(location = 3) in vec2 uv;
+layout(location = 2) in vec3 N;
+layout(location = 0) in vec4 P;
+layout(location = 1) in vec4 C;
 
+#ifdef VULKAN
+layout(set = 0, binding = 1) uniform sampler2D base;
+#else
 uniform sampler2D base;
+#endif
 
-out vec4 color;
-out vec4 normal;
-out vec4 position;
+layout(location = 0) out vec4 color;
+layout(location = 1) out vec4 normal;
+layout(location = 2) out vec4 position;
 
 void main()
 {

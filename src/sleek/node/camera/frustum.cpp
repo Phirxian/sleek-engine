@@ -1,5 +1,7 @@
 #include "frustum.h"
+#include "glm/gtc/type_ptr.hpp"
 #include <math.h>
+#include <algorithm>
 
 namespace sleek
 {
@@ -14,38 +16,10 @@ namespace sleek
                 frustum[side][FPL_C] /= magnitude; frustum[side][FPL_D] /= magnitude;
             }
 
-            void Frustum::calculate() noexcept
+            void Frustum::calculate(const math::mat4f &view, const math::mat4f &proj) noexcept
             {
-                float   proj[16];								// This will hold our projection matrix
-                float   modl[16];								// This will hold our modelview matrix
-                float   clip[16];								// This will hold the clipping planes
-
-                /**
-                 * TODO add driver get matrix
-                 */
-
-//                glGetFloatv( GL_PROJECTION_MATRIX, proj );
-//                glGetFloatv( GL_MODELVIEW_MATRIX, modl );
-
-                clip[ 0] = modl[ 0] * proj[ 0] + modl[ 1] * proj[ 4] + modl[ 2] * proj[ 8] + modl[ 3] * proj[12];
-                clip[ 1] = modl[ 0] * proj[ 1] + modl[ 1] * proj[ 5] + modl[ 2] * proj[ 9] + modl[ 3] * proj[13];
-                clip[ 2] = modl[ 0] * proj[ 2] + modl[ 1] * proj[ 6] + modl[ 2] * proj[10] + modl[ 3] * proj[14];
-                clip[ 3] = modl[ 0] * proj[ 3] + modl[ 1] * proj[ 7] + modl[ 2] * proj[11] + modl[ 3] * proj[15];
-
-                clip[ 4] = modl[ 4] * proj[ 0] + modl[ 5] * proj[ 4] + modl[ 6] * proj[ 8] + modl[ 7] * proj[12];
-                clip[ 5] = modl[ 4] * proj[ 1] + modl[ 5] * proj[ 5] + modl[ 6] * proj[ 9] + modl[ 7] * proj[13];
-                clip[ 6] = modl[ 4] * proj[ 2] + modl[ 5] * proj[ 6] + modl[ 6] * proj[10] + modl[ 7] * proj[14];
-                clip[ 7] = modl[ 4] * proj[ 3] + modl[ 5] * proj[ 7] + modl[ 6] * proj[11] + modl[ 7] * proj[15];
-
-                clip[ 8] = modl[ 8] * proj[ 0] + modl[ 9] * proj[ 4] + modl[10] * proj[ 8] + modl[11] * proj[12];
-                clip[ 9] = modl[ 8] * proj[ 1] + modl[ 9] * proj[ 5] + modl[10] * proj[ 9] + modl[11] * proj[13];
-                clip[10] = modl[ 8] * proj[ 2] + modl[ 9] * proj[ 6] + modl[10] * proj[10] + modl[11] * proj[14];
-                clip[11] = modl[ 8] * proj[ 3] + modl[ 9] * proj[ 7] + modl[10] * proj[11] + modl[11] * proj[15];
-
-                clip[12] = modl[12] * proj[ 0] + modl[13] * proj[ 4] + modl[14] * proj[ 8] + modl[15] * proj[12];
-                clip[13] = modl[12] * proj[ 1] + modl[13] * proj[ 5] + modl[14] * proj[ 9] + modl[15] * proj[13];
-                clip[14] = modl[12] * proj[ 2] + modl[13] * proj[ 6] + modl[14] * proj[10] + modl[15] * proj[14];
-                clip[15] = modl[12] * proj[ 3] + modl[13] * proj[ 7] + modl[14] * proj[11] + modl[15] * proj[15];
+                const math::mat4f combined = proj * view;
+                const float *clip = glm::value_ptr(combined);
 
                 m_Frustum[FSD_RIGHT][FPL_A] = clip[ 3] - clip[ 0];
                 m_Frustum[FSD_RIGHT][FPL_B] = clip[ 7] - clip[ 4];
@@ -110,6 +84,31 @@ namespace sleek
                 if(m_Frustum[3][FPL_A] * i.x + m_Frustum[3][FPL_B] * i.y + m_Frustum[3][FPL_C] * i.z + m_Frustum[3][FPL_D] <= -r) return false;
                 if(m_Frustum[4][FPL_A] * i.x + m_Frustum[4][FPL_B] * i.y + m_Frustum[4][FPL_C] * i.z + m_Frustum[4][FPL_D] <= -r) return false;
                 if(m_Frustum[5][FPL_A] * i.x + m_Frustum[5][FPL_B] * i.y + m_Frustum[5][FPL_C] * i.z + m_Frustum[5][FPL_D] <= -r) return false;
+                return true;
+            }
+
+            bool Frustum::box(const math::aabbox3df &b) noexcept
+            {
+                const float minx = std::min(b.upperleft.x, b.lowerright.x);
+                const float maxx = std::max(b.upperleft.x, b.lowerright.x);
+                const float miny = std::min(b.upperleft.y, b.lowerright.y);
+                const float maxy = std::max(b.upperleft.y, b.lowerright.y);
+                const float minz = std::min(b.upperleft.z, b.lowerright.z);
+                const float maxz = std::max(b.upperleft.z, b.lowerright.z);
+
+                for(int i = 0; i < 6; ++i)
+                {
+                    const float a = m_Frustum[i][FPL_A];
+                    const float bco = m_Frustum[i][FPL_B];
+                    const float c = m_Frustum[i][FPL_C];
+                    const float d = m_Frustum[i][FPL_D];
+                    // Positive corner: the box is outside only when this corner is outside.
+                    const float x = a >= 0.f ? maxx : minx;
+                    const float y = bco >= 0.f ? maxy : miny;
+                    const float z = c >= 0.f ? maxz : minz;
+                    if(a * x + bco * y + c * z + d < 0.f)
+                        return false;
+                }
                 return true;
             }
 

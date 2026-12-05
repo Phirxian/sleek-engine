@@ -2,6 +2,8 @@
 #include "ogl3_context.h"
 #include "ogl3_driver.h"
 
+#include <glm/gtc/type_ptr.hpp>
+
 #include <cstddef>
 #include <iostream>
 
@@ -105,6 +107,19 @@ namespace sleek
             glLoadIdentity();
             glDisable(GL_DEPTH_TEST);
             glDisable(GL_CULL_FACE);
+            // The scene pass leaves the normal buffer on the last unit it bound.
+            // Fixed-function panels sample every enabled unit, so that green leaks in.
+            GLint units = 4;
+            glGetIntegerv(GL_MAX_TEXTURE_UNITS, &units);
+            if(units < 1) units = 1;
+            if(units > 16) units = 16;
+            for(GLint i = 0; i < units; ++i)
+            {
+                glActiveTextureARB(GL_TEXTURE0_ARB + i);
+                glDisable(GL_TEXTURE_2D);
+                glBindTexture(GL_TEXTURE_2D, 0);
+            }
+            glActiveTextureARB(GL_TEXTURE0_ARB);
             updateScissor();
         }
 
@@ -182,11 +197,63 @@ namespace sleek
         {
             if(!src->ready()) return;
             ObjectRenderBegin();
-                glBegin(GL_LINES);
-                    glColor4f(clr.red/255.f, clr.green/255.f, clr.blue/255.f, clr.alpha/255.f);
-                    glVertex3f(a.x, a.y, a.z);
-                    glVertex3f(b.x, b.y, b.z);
-                glEnd();
+
+            GLint program = 0;
+            glGetIntegerv(GL_CURRENT_PROGRAM, &program);
+            math::mat4f model(1.f), view(1.f), projection(1.f);
+            bool camera = false;
+            if(program)
+            {
+                GLint model_loc = glGetUniformLocation(program, "model");
+                GLint view_loc = glGetUniformLocation(program, "view");
+                GLint proj_loc = glGetUniformLocation(program, "projection");
+                if(model_loc >= 0 && view_loc >= 0 && proj_loc >= 0)
+                {
+                    glGetUniformfv(program, model_loc, &model[0][0]);
+                    glGetUniformfv(program, view_loc, &view[0][0]);
+                    glGetUniformfv(program, proj_loc, &projection[0][0]);
+                    camera = true;
+                }
+                glUseProgram(0);
+            }
+
+            GLint matrix_mode = GL_MODELVIEW;
+            glGetIntegerv(GL_MATRIX_MODE, &matrix_mode);
+            glMatrixMode(GL_PROJECTION);
+            glPushMatrix();
+            glMatrixMode(GL_MODELVIEW);
+            glPushMatrix();
+            if(camera)
+            {
+                glMatrixMode(GL_PROJECTION);
+                glLoadMatrixf(glm::value_ptr(projection));
+                glMatrixMode(GL_MODELVIEW);
+                glLoadMatrixf(glm::value_ptr(view * model));
+            }
+
+            glBindVertexArray(0);
+            glBindBuffer(GL_ARRAY_BUFFER, 0);
+            glDisable(GL_TEXTURE_2D);
+            glDisableClientState(GL_VERTEX_ARRAY);
+            glDisableClientState(GL_NORMAL_ARRAY);
+            glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+            glDisableClientState(GL_COLOR_ARRAY);
+            for(GLuint attr = 0; attr < 8; ++attr)
+                glDisableVertexAttribArray(attr);
+
+            glBegin(GL_LINES);
+                glColor4f(clr.red/255.f, clr.green/255.f, clr.blue/255.f, clr.alpha/255.f);
+                glVertex3f(a.x, a.y, a.z);
+                glVertex3f(b.x, b.y, b.z);
+            glEnd();
+
+            glMatrixMode(GL_MODELVIEW);
+            glPopMatrix();
+            glMatrixMode(GL_PROJECTION);
+            glPopMatrix();
+            glMatrixMode(matrix_mode);
+            if(program)
+                glUseProgram(program);
             ObjectRenderEnd();
         }
 
@@ -269,16 +336,75 @@ namespace sleek
         void ogl3_driver::drawCube(const math::aabbox3df c, const math::vec3f rot, const math::pixel clr) const noexcept
         {
             if(!src->ready()) return;
-            math::vec3f pos = c.getCenter();
 
             ObjectRenderBegin();
-                glTranslatef(pos.x,pos.y,pos.z);
-                glRotatef(rot.x,rot.y,rot.z);
-                glScalef(c.getSize().x, c.getSize().y, c.getSize().z);
-                glBegin(GL_QUADS);
-                    glColor4f(clr.red/255.f, clr.green/255.f, clr.blue/255.f, clr.alpha/255.f);
-                    glCubeCenter();
-                glEnd();
+
+            GLint program = 0;
+            glGetIntegerv(GL_CURRENT_PROGRAM, &program);
+            math::mat4f view(1.f), projection(1.f);
+            bool camera = false;
+            if(program)
+            {
+                GLint view_loc = glGetUniformLocation(program, "view");
+                GLint proj_loc = glGetUniformLocation(program, "projection");
+                if(view_loc >= 0 && proj_loc >= 0)
+                {
+                    glGetUniformfv(program, view_loc, &view[0][0]);
+                    glGetUniformfv(program, proj_loc, &projection[0][0]);
+                    camera = true;
+                }
+                // The active material shader is for the scene mesh. A unit cube
+                // submitted through it is displaced or dropped, so the box never shows.
+                glUseProgram(0);
+            }
+
+            math::vec3f center = c.getCenter();
+            math::vec3f size = c.getSize();
+            math::mat4f cube(1.f);
+            cube = glm::translate(cube, glm::tvec3<f32, GLM_Precision>(center.x, center.y, center.z));
+            cube = glm::rotate(cube, rot.x * DegToRad, glm::tvec3<f32, GLM_Precision>(1.f, 0.f, 0.f));
+            cube = glm::rotate(cube, rot.y * DegToRad, glm::tvec3<f32, GLM_Precision>(0.f, 1.f, 0.f));
+            cube = glm::rotate(cube, rot.z * DegToRad, glm::tvec3<f32, GLM_Precision>(0.f, 0.f, 1.f));
+            cube = glm::scale(cube, glm::tvec3<f32, GLM_Precision>(size.x, size.y, size.z));
+
+            GLint matrix_mode = GL_MODELVIEW;
+            glGetIntegerv(GL_MATRIX_MODE, &matrix_mode);
+
+            glMatrixMode(GL_PROJECTION);
+            glPushMatrix();
+            if(camera)
+                glLoadMatrixf(glm::value_ptr(projection));
+
+            glMatrixMode(GL_MODELVIEW);
+            glPushMatrix();
+            if(camera)
+                glLoadMatrixf(glm::value_ptr(view * cube));
+            else
+            {
+                glTranslatef(center.x, center.y, center.z);
+                glRotatef(rot.x, rot.y, rot.z);
+                glScalef(size.x, size.y, size.z);
+            }
+
+            glBindVertexArray(0);
+            for(GLuint attr = 0; attr < 8; ++attr)
+                glDisableVertexAttribArray(attr);
+            glDisable(GL_TEXTURE_2D);
+            glDisable(GL_CULL_FACE);
+
+            glBegin(GL_QUADS);
+                glColor4f(clr.red/255.f, clr.green/255.f, clr.blue/255.f, clr.alpha/255.f);
+                glCubeCenter();
+            glEnd();
+
+            glMatrixMode(GL_MODELVIEW);
+            glPopMatrix();
+            glMatrixMode(GL_PROJECTION);
+            glPopMatrix();
+            glMatrixMode(matrix_mode);
+            if(program)
+                glUseProgram(program);
+
             ObjectRenderEnd();
         }
 
@@ -597,6 +723,7 @@ namespace sleek
                 _glState[bool(i->ant & ral_line)](GL_LINE_SMOOTH);
                 _glState[bool(i->mat & rmt_solid)](GL_DEPTH_TEST);
                 _glState[1](GL_BLEND);
+                glDepthMask(i->depth_test ? GL_TRUE : GL_FALSE);
                 // _glState[bool(i->mat & rmt_lighting)](GL_LIGHTING);
                 _glState[bool(i->mat & rmt_fog)](GL_FOG);
                 _glState[bool(i->fac != rfc_off)](GL_CULL_FACE);

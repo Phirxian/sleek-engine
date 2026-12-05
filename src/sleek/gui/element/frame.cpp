@@ -39,8 +39,22 @@ namespace sleek
         {
             child.push_back(i);
             i->relative = i->absolute;
-            i->absolute = absolute+relative;
             i->parent = this;
+            i->UpdateAbsolutePosition();
+        }
+
+        void frame::bringToFront(std::shared_ptr<frame> i) noexcept
+        {
+            for(auto it = child.begin(); it != child.end(); ++it)
+            {
+                if(*it == i)
+                {
+                    auto held = *it;
+                    child.erase(it);
+                    child.push_back(held);
+                    break;
+                }
+            }
         }
 
         void frame::removeChild(std::shared_ptr<frame> i) noexcept
@@ -151,6 +165,7 @@ namespace sleek
         void frame::setSize(math::vec2i size) noexcept
         {
             box.setSizeFromUpperLeft(size);
+            UpdateFontPos();
         }
         
         void frame::move(math::vec2i p) noexcept
@@ -163,15 +178,20 @@ namespace sleek
 
         bool frame::manage(device::input* e) noexcept
         {
+            if(!show)
+                return false;
             for(u32 i = 0; i<child.size(); ++i)
-                if(child[i]->manage(e))
+            {
+                if(child[i] && child[i]->manage(e))
                     return true;
+            }
             return false;
         }
 
         void frame::setScale(math::vec2i i) noexcept
         {
             box.setSizeFromUpperLeft(i);
+            UpdateFontPos();
         }
 
         math::aabbox2di& frame::getBoundingBox() noexcept
@@ -196,7 +216,10 @@ namespace sleek
             //! TODO inspect why grow(1)
             mom->getDrawManager()->pushScissor(box.grow(1));
             for(u32 i = 0; i<child.size(); ++i)
-                child[i]->render();
+            {
+                if(child[i]) // Defensive check to prevent crashes similar to Irrlicht's IGUIElement::draw()
+                    child[i]->render();
+            }
             mom->getDrawManager()->popScissor();
         }
 
@@ -216,8 +239,11 @@ namespace sleek
         {
             for(u32 i = 0; i<child.size(); ++i)
             {
-                child[i]->UpdateAbsolutePosition();
-                child[i]->UpdateFontPos();
+                if(child[i])
+                {
+                    child[i]->UpdateAbsolutePosition();
+                    child[i]->UpdateFontPos();
+                }
             }
         }
 

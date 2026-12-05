@@ -63,6 +63,7 @@ namespace sleek
 
             exit_msg = n.exit_msg;
             mouse_pos = n.mouse_pos;
+            character = n.character;
         }
 
         void input::clear() noexcept
@@ -77,6 +78,7 @@ namespace sleek
             gui.code = gui::IET_NOTHINK;
 
             exit_msg = false;
+            character = 0;
         }
     }
 }

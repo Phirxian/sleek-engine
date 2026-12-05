@@ -71,6 +71,8 @@ namespace sleek
             } gui;
 
             math::vec2i mouse_pos;
+            // Printable character for this key press. 0 when the event is not text.
+            wchar_t character;
         };
     }
 }

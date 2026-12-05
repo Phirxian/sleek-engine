@@ -17,6 +17,7 @@ namespace sleek
         class button;
         class checkbox;
         class statictext;
+        class spinbox;
         class window;
 
         class Interface : public std::enable_shared_from_this<Interface>
@@ -38,6 +39,7 @@ namespace sleek
                 std::shared_ptr<progressbar> addProgressbar(const std::wstring &text = L"%f%%", const math::aabbox2di &pos = math::aabbox2di()) noexcept;
                 std::shared_ptr<button>      addButton(const std::wstring &text = L"", const math::aabbox2di &pos = math::aabbox2di()) noexcept;
                 std::shared_ptr<statictext>  addStaticText(const std::wstring &text = L"", const math::aabbox2di &pos = math::aabbox2di()) noexcept;
+                std::shared_ptr<spinbox>     addSpinBox(const std::wstring &text = L"", const math::aabbox2di &pos = math::aabbox2di()) noexcept;
                 std::shared_ptr<window>      addWindow(const std::wstring &text = L"", const math::aabbox2di &pos = math::aabbox2di()) noexcept;
 
                 // last clicked & clickable element

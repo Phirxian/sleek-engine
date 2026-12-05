@@ -43,6 +43,7 @@ namespace sleek
                 //! @i is a bitfield of E_CLEAR_BIT
                 virtual void bind(int i) noexcept = 0;
                 virtual void bind() noexcept = 0;
+                virtual void unbind() noexcept = 0;
             protected:
                 math::pixel color;
                 std::vector<identifier*> textures;

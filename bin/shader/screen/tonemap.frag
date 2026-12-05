@@ -4,21 +4,34 @@
 uniform sampler2D base;
 uniform sampler2D normal;
 uniform sampler2D position;
+#ifdef VULKAN
+layout(set = 0, binding = 5) uniform sampler2D redux;
+#else
 uniform sampler2D redux;
+#endif
 uniform sampler2D last;
 
+#ifdef VULKAN
+layout(std140, set = 0, binding = 0) uniform Frame {
+    layout(offset = 0) vec2 resolution;
+    layout(offset = 8) float znear;
+    layout(offset = 12) float zfar;
+    layout(offset = 16) float steep;
+};
+#else
 uniform vec2 resolution;
 uniform float znear;
 uniform float zfar;
+#endif
 
-in vec2 uv;
+layout(location = 0) in vec2 uv;
 
-out vec4 color;
+layout(location = 0) out vec4 color;
 
 vec4 bright(sampler2D tex, in vec2 uv)
 {
     float bright_threshold = 2;
-    vec4 color = texture2D(tex, uv);
+    vec4 color = texture(tex, uv);
     float lum = dot(vec4(0.30, 0.59, 0.11, 0.0), color);
     return bright_threshold*vec4(lum,lum,lum,1);
 }
@@ -115,7 +128,7 @@ void main()
                 + 0.15*blur(last,  vec2(2,0))
                 + 0.15*blur(last,  vec2(0,2));
 
-    color = texture2D(last, uv);
+    color = texture(last, uv);
     color.rgb += blured.rgb * 0.5;
     
     color.rgb = simpleReinhardToneMapping(color.rgb, 2.2);

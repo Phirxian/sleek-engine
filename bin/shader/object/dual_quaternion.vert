@@ -6,8 +6,19 @@ layout (location = 2) in vec2 icoord;
 layout (location = 3) in vec4 icolor;
 
 layout (location = 4) in vec4 iweight;
-layout (location = 5) in ivec4 iboneid;
+layout (location = 5) in uvec4 iboneid;
 
+#ifdef VULKAN
+layout(std140, set = 0, binding = 0) uniform Transform {
+    layout(offset = 0) mat4 model;
+    layout(offset = 64) mat4 view;
+    layout(offset = 128) mat4 projection;
+    layout(offset = 2320) vec3 handle[32];
+    layout(offset = 2832) vec3 position[32];
+    layout(offset = 3344) vec4 rotation[32];
+    layout(offset = 3856) vec3 scale[32];
+};
+#else
 uniform mat4 model;
 uniform mat4 view;
 uniform mat4 projection;
@@ -16,11 +27,12 @@ uniform vec3 handle[32];
 uniform vec3 position[32];
 uniform vec4 rotation[32];
 uniform vec3 scale[32];
+#endif
 
-out vec4 P; // position
-out vec4 C; // color
-out vec3 N; // normal
-out vec2 uv;
+layout(location = 0) out vec4 P;
+layout(location = 1) out vec4 C;
+layout(location = 2) out vec3 N;
+layout(location = 3) out vec2 uv;
 
 #define weighted_interpolation(node, W)           \
     node[iboneid.x]*W.x + node[iboneid.y]*W.y +   \
@@ -83,9 +95,13 @@ void main()
 
     N = normalize(transpose(inverse(mat3(transform))) * inormal);
     C = icolor/255.f;
-    C = iweight;
+    C = vec4(iweight.rgb, 1.0);
     uv = icoord;
     P = transform * vec4(iposition, 1.0f);
 
     gl_Position = projection * view * P;
+#ifdef VULKAN
+    gl_Position.y = -gl_Position.y;
+    gl_Position.z = (gl_Position.z + gl_Position.w) * 0.5;
+#endif
 }

@@ -5,10 +5,7 @@ layout (location = 1) in vec3 inormal;
 layout (location = 2) in vec2 icoord;
 layout (location = 3) in vec4 icolor;
 
-uniform sampler2D base;
-uniform vec2 resolution;
-
-out vec2 uv;
+layout(location = 0) out vec2 uv;
 
 void main()
 {

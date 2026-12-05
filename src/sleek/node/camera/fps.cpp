@@ -8,7 +8,7 @@ namespace sleek
         namespace camera
         {
             FPSCamera::FPSCamera(device::Device *dev)
-                : Camera(dev), movementSpeed(2.0f), mouseSensitivity(0.1f), yaw(-90.0f), pitch(0.0f)
+                : Camera(dev), movementSpeed(0.12f), mouseSensitivity(0.1f), yaw(-90.0f), pitch(0.0f)
             {
                 moveDirection = {0,0,0};
                 front = math::vec3f(0.0f, 0.0f, -1.0f);
@@ -94,8 +94,13 @@ namespace sleek
 
             void FPSCamera::render() noexcept
             {
+                timer.update();
+                float step = timer.getTimeMsec();
+                timer.reset();
+                if(step > 50.f)
+                    step = 50.f;
                 if (glm::length(moveDirection) > 0.0f)
-                    pos += glm::normalize(moveDirection) * movementSpeed;
+                    pos += glm::normalize(moveDirection) * movementSpeed * step;
                 Camera::render();
             }
         }

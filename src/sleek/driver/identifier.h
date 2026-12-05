@@ -13,6 +13,7 @@ namespace sleek
             HIT_TEXTURE,
             HIT_FBO,
             HIT_VAO,
+            HIT_SSBO,
             HIT_SHADER,
             HIT_USER_TYPE
         };

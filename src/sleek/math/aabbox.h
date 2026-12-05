@@ -164,12 +164,12 @@ namespace sleek
                 inline void addInternalPoint(const math::vec3<T> &a)
                 {
                     if(a.x > lowerright.x) lowerright.x = a.x;
-                    if(a.y > lowerright.y) lowerright.x = a.y;
-                    if(a.z > lowerright.z) lowerright.x = a.z;
+                    if(a.y > lowerright.y) lowerright.y = a.y;
+                    if(a.z > lowerright.z) lowerright.z = a.z;
 
                     if(a.x < upperleft.x) upperleft.x = a.x;
-                    if(a.y < upperleft.y) upperleft.x = a.y;
-                    if(a.z < upperleft.z) upperleft.x = a.z;
+                    if(a.y < upperleft.y) upperleft.y = a.y;
+                    if(a.z < upperleft.z) upperleft.z = a.z;
                 }
                 inline void merge(const aabbox3d<T> &a)
                 {
